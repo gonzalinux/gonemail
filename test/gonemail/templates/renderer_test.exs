@@ -68,5 +68,16 @@ defmodule Gonemail.Templates.RendererTest do
       assert subject == "Alice"
       assert html == "Alice"
     end
+
+    test "never evaluates EEx found in a value" do
+      t = template("{{ name }}", "<p>{{ data.message }}</p>")
+      payload = "<%= 6 * 7 %>"
+
+      {subject, html} =
+        Renderer.render(t, %{"name" => payload, "data" => %{"message" => payload}})
+
+      assert subject == payload
+      assert html == "<p>#{payload}</p>"
+    end
   end
 end

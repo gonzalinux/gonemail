@@ -10,18 +10,22 @@ defmodule Gonemail.Templates.Renderer do
     {subject, html_body}
   end
 
-  # Replaces {{ path.to.var }} directly with the value from assigns.
-  # Missing paths return "". EEx tags (<%= %>) are left for eval_string.
-  defp preprocess(content, assigns) do
+  # Turns {{ path.to.var }} in the template into an EEx tag that looks the value up.
+  # Values must never be spliced into the template source: EEx would execute any
+  # <% %> they contain.
+  defp preprocess(content) do
     Regex.replace(~r/\{\{\s*([\w.]+)\s*\}\}/, content, fn _, path ->
-      keys = String.split(path, ".")
-      to_string(get_in(assigns, keys) || "")
+      "<%= Gonemail.Templates.Renderer.lookup(assigns, #{inspect(String.split(path, "."))}) %>"
     end)
   end
 
+  # Public only so evaluated templates can call it. Missing paths return "".
+  @doc false
+  def lookup(assigns, keys), do: to_string(get_in(assigns, keys) || "")
+
   defp eval(content, string_assigns) do
     content
-    |> preprocess(string_assigns)
+    |> preprocess()
     |> EEx.eval_string(assigns: string_assigns)
   end
 
